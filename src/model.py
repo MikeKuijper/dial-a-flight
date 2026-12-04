@@ -2,7 +2,7 @@
 The optimisation model. Constraint generation and cost function.
 """
 
-from . import *
+#from . import *
 from scipy import optimize
 from datetime import timedelta, datetime
 
