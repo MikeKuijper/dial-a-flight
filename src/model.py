@@ -9,7 +9,7 @@ import numpy as np
 from scipy import sparse
 from scipy.optimize import LinearConstraint
 
-from . import *
+#from . import *
 from scipy import optimize
 
 
