@@ -581,6 +581,5 @@ if __name__ == '__main__':
                                      earliest=at("04:00"),
                                      latest=at("09:00"))
 
-        self.id = id
     solution = net.solve()
     print("Finished.")
