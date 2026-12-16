@@ -497,6 +497,10 @@ class Network:
                                 request_served_continuity.register_coefficient(outgoing, -1)
                     self.register_constraint(request_served_continuity)
 
+        # TODO:
+        # - Turn around time constraint
+        # - Transfer constraints
+
         # Linking constraint (a request can only be on a flight if a jet actually flies that flight)
         for r in self._decision_variables:
             if isinstance(r, RequestServed):
@@ -529,6 +533,50 @@ class Network:
         constraints = self.get_constraints()
         bounds, integrality = self.get_decision_variables()
         return cost_coefficients, integrality, bounds, constraints
+
+    def parse_solution(self, solution):
+        active_decision_variables = []
+        assert solution.success, "Solver did not return a solution"
+
+        arcs = []
+        requests_served = []
+
+        for index, value in enumerate(solution.x):
+            if value > 0:
+                dv = self._decision_variables[index]
+                if isinstance(dv, RequestServed):
+                    requests_served.append(dv)
+                if isinstance(dv, ArcUsed):
+                    arcs.append(dv)
+
+        jet_itineraries = {}
+        for j in self._jets:
+            jet_itinerary = []
+            for a in arcs:
+                if a.jet == j:
+                    jet_itinerary.append(a)
+            jet_itinerary.sort(key=lambda x: x.timestamp)
+            jet_itineraries[j.id] = jet_itinerary
+
+        hub_itineraries = {}
+        for h in self._hubs:
+            hub_itinerary = []
+            for a in arcs:
+                if (a.origin == h or a.destination == h) and a.origin.id != a.destination.id:
+                    hub_itinerary.append(a)
+            hub_itinerary.sort(key=lambda x: x.timestamp)
+            hub_itineraries[h.id] = hub_itinerary
+
+        request_itineraries = {}
+        for r in self._requests:
+            request_itinerary = []
+            for rs in requests_served:
+                if rs.request == r.id:
+                    request_itinerary.append(rs)
+            request_itinerary.sort(key=lambda x: x.timestamp)
+            request_itineraries[r.id] = request_itinerary
+
+        return {"raw_arcs": arcs, "raw_requests": requests_served, "jet_itineraries": jet_itineraries, "hub_itineraries": hub_itineraries, "request_itineraries": request_itineraries}
 
     def solve(self):
         # TODO assert that each request can on its own be served (and is not for more passengers than fit in an airplane, for example)
@@ -582,4 +630,5 @@ if __name__ == '__main__':
                                      latest=at("09:00"))
 
     solution = net.solve()
+    processed = net.parse_solution(solution)
     print("Finished.")
