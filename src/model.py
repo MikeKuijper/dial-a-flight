@@ -273,8 +273,8 @@ class Network:
         decision_variable.id = len(self._decision_variables)
         self._decision_variables.append(decision_variable)
         self._variable_tree[decision_variable.get_unique()] = decision_variable.id
-        print(
-            f"Registering decision variable: {decision_variable.get_unique()}")
+        #print(
+        #   f"Registering decision variable: {decision_variable.get_unique()}")
 
     def _clear_decision_variables(self):
         self._decision_variables = []
@@ -338,6 +338,7 @@ class Network:
         return optimize.Bounds(lower, upper, True), integrality
 
     def get_linear_model(self):
+        self._constraints = []  # rebuilt on every call, otherwise a second call duplicates all rows
         # First, convert all times to steps, then define decision variables
         self.discretise()
         self.register_decision_variables()
@@ -587,7 +588,10 @@ class Network:
                                  integrality=decision_variable_types,
                                  bounds=bounds,
                                  constraints=constraints,
-                                 options={'disp': True})
+                                 options={'disp': False})
+
+        if not solution.success:
+            raise SystemExit(f"MILP not solved: {solution.message}")
         return solution
 
 if __name__ == '__main__':

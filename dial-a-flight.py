@@ -35,18 +35,37 @@ if __name__ == '__main__':
 
     
     solution = net.solve()
-    print(solution)
+    print(f"cost MILP: {solution.fun}")
 
     data.plot_airports()
-    data.print_data()
+    #data.print_data()
 
-    cost_coefficients, decision_variable_types, bounds, constraints = net.get_linear_model()
+    # Sensitivity analysis: change one parameter at a time, re-solve, compare with the base case.
+    # Each entry: (object, attribute, list of new values)
+    changes = []
+    for jet in net._jets:
+        changes += [
+            (jet, "seating_capacity", [jet.seating_capacity - 1, jet.seating_capacity + 1]),
+            (jet, "max_weight",       [jet.max_weight - 100, jet.max_weight + 100]),
+            (jet, "max_fly_time",     [jet.max_fly_time - timedelta(minutes=30),
+                                       jet.max_fly_time + timedelta(minutes=30)]),
+        ]
 
-    # TODO: Loop over the sensitivity function with new constraint and bound to change
-    sensitivity.sensitivity(cost_coefficients, 
-                            constraints, 
-                            decision_variable_types, 
-                            bounds, solution)
-    
-
-    
+    base_cost = solution.fun
+    results = []
+    for obj, attr, values in changes:
+        original = getattr(obj, attr)
+        for value in values:
+            setattr(obj, attr, value)
+            label = f"{type(obj).__name__} {obj.id} {attr} = {value}"
+            try:
+                res = net.solve()
+            except SystemExit as e:  # solve() exits on an infeasible model; here that is a valid outcome
+                print(f"{label}: {e}")
+                results.append((label, None, None))
+                continue
+            c, integ, bnds, cons = net.get_linear_model()
+            sens = sensitivity.sensitivity(c, cons, integ, bnds, res)
+            print(f"{label}: cost {res.fun:.2f} (change {res.fun - base_cost:+.2f}), LP gap {sens['gap']:.2f}")
+            results.append((label, res, sens))
+        setattr(obj, attr, original)  # put the original value back before the next change
