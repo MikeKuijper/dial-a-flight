@@ -5,6 +5,7 @@ import math
 import random
 import string
 
+
 # starting variables 
 Flying_speed = 500 #km/h
 Flying_cost_min = 1
@@ -38,9 +39,12 @@ class Request:
 #     Request(1, "B", "A", 200, 720, 1, 200),
 # ]
 
-N_airports = 8
-N_jets = 7
-N_requests = 12
+#Setup number of planes, airports and requests
+
+N_jets = int(input("Number of jets:"))
+N_airports = int(input("Number of airports:"))
+N_requests = int(input("Number of requests:"))
+
 
 random.seed(42)
 
@@ -85,23 +89,6 @@ for a in airports:
             flight_time[a, b] = ft
             relocate_time[a, b] = ft + B.turnaround
         flight_cost[a, b] = Flying_cost_min * flight_time[a, b]
-
-# Plot the data
-
-# Extract x, y coördinates
-x = [ap.x for ap in airports.values()]
-y = [ap.y for ap in airports.values()]
-
-plt.scatter(x, y, color='red', s=30)
-
-for ap in airports.values():
-    plt.annotate(ap.name, (ap.x, ap.y), textcoords="offset points", xytext=(5, 5))
-
-plt.grid(True)
-plt.xlabel('X-axis')
-plt.ylabel('Y-axis')
-plt.title('Airports on map')
-plt.show()
 
 # Time discritization 
 
@@ -169,25 +156,63 @@ def hhmm(t):
     """Turn minutes into a clock time, e.g. 440 -> '07:20'."""
     return f"{t // 60:02d}:{t % 60:02d}"
 
-for jet in jets:
-    print(f"\n=== Jet {jet.id} (home {jet.Home_base}, works {hhmm(jet.jet_begin)}-{hhmm(jet.jet_end)}) ===")
+# Check Check and plot the data
 
-    for a in airports:
-        grid = T[jet.id, a]
+def plot_airports():
+    x = [ap.x for ap in airports.values()]
+    y = [ap.y for ap in airports.values()]
+    plt.scatter(x, y, color='red', s=30)
+    for ap in airports.values():
+        plt.annotate(ap.name, (ap.x, ap.y), textcoords="offset points", xytext=(5, 5))
+    plt.grid(True)
+    plt.xlabel('X-axis')
+    plt.ylabel('Y-axis')
+    plt.title('Airports on map')
+    plt.show()
 
-        # collect the special times and the reason each one is there
-        special = {}
-        if a == jet.Home_base:
-            special[jet.jet_begin] = "jet_begin"
-            special[jet.jet_end] = "jet_end"
-        for r in requests:
-            if r.origin == a and request_possible(jet, r):
-                special[earliest_pickup(jet, r)] = f"pickup request {r.id}"
+def print_data():
+        for jet in jets:
+            print(f"\n=== Jet {jet.id} (home {jet.Home_base}, works {hhmm(jet.jet_begin)}-{hhmm(jet.jet_end)}) ===")
 
-        print(f"\nAirport {a}: {len(grid)} allowed takeoff times")
-        print("  first 10:", [hhmm(t) for t in grid[:10]])
-        print("  special times:")
-        for t, why in sorted(special.items()):
-            print(f"    {t:4d} min ({hhmm(t)})  <- {why}")
+            for a in airports:
+                grid = T[jet.id, a]
 
-# Check Check
+                # collect the special times and the reason each one is there
+                special = {}
+                if a == jet.Home_base:
+                    special[jet.jet_begin] = "jet_begin"
+                    special[jet.jet_end] = "jet_end"
+                for r in requests:
+                    if r.origin == a and request_possible(jet, r):
+                        special[earliest_pickup(jet, r)] = f"pickup request {r.id}"
+
+                print(f"\nAirport {a}: {len(grid)} allowed takeoff times")
+                print("  first 10:", [hhmm(t) for t in grid[:10]])
+                print("  special times:")
+                for t, why in sorted(special.items()):
+                    print(f"    {t:4d} min ({hhmm(t)})  <- {why}")
+
+# Only when running data.py directly, not on import
+if __name__ == '__main__':
+
+    
+    for jet in jets:
+        print(f"\n=== Jet {jet.id} (home {jet.Home_base}, works {hhmm(jet.jet_begin)}-{hhmm(jet.jet_end)}) ===")
+
+        for a in airports:
+            grid = T[jet.id, a]
+
+            # collect the special times and the reason each one is there
+            special = {}
+            if a == jet.Home_base:
+                special[jet.jet_begin] = "jet_begin"
+                special[jet.jet_end] = "jet_end"
+            for r in requests:
+                if r.origin == a and request_possible(jet, r):
+                    special[earliest_pickup(jet, r)] = f"pickup request {r.id}"
+
+            print(f"\nAirport {a}: {len(grid)} allowed takeoff times")
+            print("  first 10:", [hhmm(t) for t in grid[:10]])
+            print("  special times:")
+            for t, why in sorted(special.items()):
+                print(f"    {t:4d} min ({hhmm(t)})  <- {why}")
